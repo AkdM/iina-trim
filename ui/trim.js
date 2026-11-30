@@ -127,9 +127,10 @@
     iina.postMessage("ready", { stripWidth: track.clientWidth });
   });
   iina.onMessage("init", (d) => {
-    Object.assign(s, { duration: d.duration, start: d.start, end: d.end, position: d.position, paused: d.paused, exporting: false });
+    // `exporting` is true when a save from an earlier opening is still running.
+    Object.assign(s, { duration: d.duration, start: d.start, end: d.end, position: d.position, paused: d.paused, exporting: !!d.exporting });
     errorBox.textContent = "";
-    $("saveText").textContent = "Save";
+    $("saveText").textContent = s.exporting ? "Saving…" : "Save";
     $("progress").style.width = "0";
     document.title = decode(d.fileName || "Trim");
     render();

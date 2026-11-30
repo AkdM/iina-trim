@@ -23,6 +23,10 @@ const state = {
   end: 0,
   playingRange: false,
   exporting: false,
+  // Bumped whenever the bar opens or the video/window goes away, so async work
+  // (probing, an export) can tell whether the bar it started for still exists.
+  session: 0,
+  keepOpenBefore: null,
   thumbCache: { key: null, items: null },
 };
 
@@ -91,11 +95,14 @@ async function openTrim() {
   if (!url) return core.osd("Open a video to trim it");
 
   state.opening = true;
+  const session = state.session;
   try {
     const path = localPath();
     let info = { duration: 0, streams: [] };
     if (url.startsWith("/") || url.startsWith("file://")) {
       const probe = await run(ffprobe, media.probeArgs(path));
+      // The video may have changed while ffprobe ran (playlist advance, another file opened).
+      if (session !== state.session || (mpv.getString("path") || "") !== url) return;
       if (probe.status !== 0) return core.osd("Trim can't read this file");
       info = media.parseProbe(probe.stdout);
     }
@@ -103,6 +110,11 @@ async function openTrim() {
     if (!verdict.ok) return core.osd(verdict.reason);
 
     Object.assign(state, { path, info, start: 0, end: info.duration, playingRange: false, open: true });
+    state.session++;
+    // Stop at the last frame instead of moving on to the next playlist item when
+    // the selection runs to the end of the file (restored on close).
+    state.keepOpenBefore = mpv.getString("keep-open");
+    mpv.set("keep-open", "always");
     core.pause();
     overlay.setClickable(true);
     overlay.show();
@@ -116,6 +128,8 @@ function closeTrim() {
   if (!state.open) return;
   state.open = false;
   state.playingRange = false;
+  if (state.keepOpenBefore !== null) mpv.set("keep-open", state.keepOpenBefore);
+  state.keepOpenBefore = null;
   overlay.setClickable(false);
   overlay.hide();
 }
@@ -128,6 +142,7 @@ function onReady({ stripWidth }) {
     paused: true,
     start: state.start,
     end: state.end,
+    exporting: state.exporting,
     fileName: enc(basename(state.path)),
   });
   sendThumbnails(stripWidth);
@@ -148,10 +163,14 @@ input.onKeyDown("ESC", () => {
 });
 
 event.on("iina.file-loaded", () => {
+  state.session++;
   closeTrim();
   state.thumbCache = { key: null, items: null };
 });
-event.on("iina.window-will-close", closeTrim);
+event.on("iina.window-will-close", () => {
+  state.session++;
+  closeTrim();
+});
 
 // --- thumbnails ------------------------------------------------------------------
 
@@ -237,7 +256,15 @@ async function outputFolder(path) {
 }
 
 async function save({ start, end }) {
-  if (state.exporting || !state.info) return;
+  if (!state.info) return;
+  if (state.exporting) {
+    post("export-done", { ok: false, message: enc("Another clip is still being saved") });
+    return;
+  }
+  // Progress and the result belong to the bar that started the save; if it was
+  // closed (and maybe reopened) meanwhile, report through the OSD instead.
+  const session = state.session;
+  const sameBar = () => state.open && state.session === session;
   const { ffmpeg } = binaries();
   const { path, info } = state;
   const mode = preferences.get("saveMode") === "fast" ? "fast" : "precise";
@@ -250,20 +277,28 @@ async function save({ start, end }) {
   const result = await run(ffmpeg, buildExportArgs({ input: path, output, start: range.start, end: range.end, info, mode }),
     (chunk) => {
       const fraction = parseProgress(chunk, length);
-      if (fraction !== null && state.open) post("export-progress", { fraction });
+      if (fraction !== null && sameBar()) post("export-progress", { fraction });
     },
     (chunk) => { stderr = (stderr + chunk).slice(-4000); });
   state.exporting = false;
 
   if (result.status === 0) {
-    if (state.open) post("export-done", { ok: true });
-    closeTrim();
+    if (sameBar()) {
+      post("export-done", { ok: true });
+      closeTrim();
+    } else if (state.open) {
+      post("export-done", { ok: true }); // a reopened bar may save again now
+    }
     core.osd(`Saved to ${basename(output)}`);
     return;
   }
   // ffmpeg runs with -n and the name was free, so anything there is our partial output.
   if (file.exists(output)) await run("/bin/rm", ["-f", output]);
   const message = errorSummary(stderr || result.stderr);
-  if (state.open) post("export-done", { ok: false, message: enc(message) });
-  else core.osd(`Trim failed: ${message}`);
+  if (sameBar()) {
+    post("export-done", { ok: false, message: enc(message) });
+    return;
+  }
+  if (state.open) post("export-done", { ok: true }); // re-enable Save on a reopened bar
+  core.osd(`Trim failed: ${message}`);
 }
