@@ -1,0 +1,184 @@
+:root {
+  --yellow: #ffcc00;
+  --bar-bg: rgba(28, 28, 30, 0.82);
+  --text: #fff;
+  --muted: rgba(235, 235, 245, 0.6);
+  --dim: rgba(0, 0, 0, 0.55);
+  --handle: 12px;
+  --strip-h: 48px;
+  --bottom: 80px; /* clears IINA's control bar (spike result) */
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 13px/1.2 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: var(--text);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#bar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  width: min(960px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 8px 10px 10px;
+  border-radius: 14px;
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+#label {
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  margin-bottom: 6px;
+  min-height: 15px;
+}
+#label b { color: var(--text); font-weight: 600; }
+
+#row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.12);
+  border: 0;
+  border-radius: 8px;
+  height: var(--strip-h);
+  cursor: pointer;
+  flex: none;
+}
+button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+button:disabled { cursor: default; opacity: 0.6; }
+
+.icon { width: 36px; display: grid; place-items: center; }
+.icon svg { width: 16px; height: 16px; }
+#cancel svg path { stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
+#play svg path { fill: currentColor; }
+#play .i-pause, #play.playing .i-play { display: none; }
+#play.playing .i-pause { display: block; }
+
+#save {
+  position: relative;
+  overflow: hidden;
+  padding: 0 16px;
+  color: var(--yellow);
+  font-weight: 600;
+}
+#progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: rgba(255, 204, 0, 0.25);
+  transition: width 0.2s linear;
+}
+#saveText { position: relative; }
+
+/* Strip: thumbnails live in #track, inset by the handle width so the handles
+   can sit just outside the selected range, as on iOS. */
+#strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: var(--strip-h);
+  padding: 0 var(--handle);
+  touch-action: none;
+}
+#track {
+  position: relative;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #3a3a3c;
+  cursor: pointer;
+}
+#thumbs { display: flex; height: 100%; }
+#thumbs > * {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  background: linear-gradient(90deg, #48484a, #3a3a3c);
+  border-right: 1px solid rgba(0, 0, 0, 0.25);
+}
+#thumbs > *:last-child { border-right: 0; }
+
+.dim { position: absolute; top: 0; bottom: 0; background: var(--dim); pointer-events: none; }
+#dimL { left: 0; }
+#dimR { right: 0; }
+
+#playhead {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  border-radius: 1px;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+#frame {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-top: 3px solid var(--yellow);
+  border-bottom: 3px solid var(--yellow);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.handle {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: var(--handle);
+  background: var(--yellow);
+  pointer-events: auto;
+  cursor: ew-resize;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+#hStart { left: 0; border-radius: 6px 0 0 6px; }
+#hEnd { right: 0; border-radius: 0 6px 6px 0; }
+.handle i {
+  width: 6px;
+  height: 6px;
+  border: solid #1c1c1e;
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateX(1px) rotate(45deg);
+}
+#hEnd i { transform: translateX(-1px) rotate(-135deg); }
+.handle.active, .handle:hover { filter: brightness(1.08); }
+
+#bar.exporting .handle, #bar.exporting #track { pointer-events: none; cursor: default; }
+
+#error {
+  color: #ff453a;
+  font-size: 12px;
+  text-align: center;
+  margin-top: 6px;
+}
+#error:empty { display: none; }
+
+@media (max-width: 520px) {
+  :root { --strip-h: 42px; }
+  #row { gap: 6px; }
+  .icon { width: 30px; }
+  #save { padding: 0 10px; }
+}

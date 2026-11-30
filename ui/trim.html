@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trim</title>
+  <link rel="stylesheet" href="trim.css">
+  <script>
+    // Outside IINA (browser testing), ?mock loads a fake player.
+    if (location.search.includes("mock")) document.write('<script src="mock-iina.js"><\/script>');
+  </script>
+</head>
+<body>
+  <div id="bar" data-clickable>
+    <div id="label" aria-live="polite"></div>
+    <div id="row" data-clickable>
+      <button id="cancel" class="icon" data-clickable aria-label="Cancel" title="Cancel (Esc)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+      <button id="play" class="icon" data-clickable aria-label="Play selection" title="Play selection">
+        <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg>
+        <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>
+      </button>
+      <div id="strip" data-clickable>
+        <div id="track" data-clickable>
+          <div id="thumbs"></div>
+          <div id="dimL" class="dim"></div>
+          <div id="dimR" class="dim"></div>
+          <div id="playhead"></div>
+        </div>
+        <div id="frame">
+          <div id="hStart" class="handle" data-clickable aria-label="Start"><i></i></div>
+          <div id="hEnd" class="handle" data-clickable aria-label="End"><i></i></div>
+        </div>
+      </div>
+      <button id="save" data-clickable><span id="progress"></span><span id="saveText">Save</span></button>
+    </div>
+    <div id="error" role="alert"></div>
+  </div>
+  <script src="../lib/timeline.js"></script>
+  <script src="trim.js"></script>
+</body>
+</html>
