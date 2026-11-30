@@ -113,3 +113,21 @@ test("errorSummary returns the last meaningful stderr line", () => {
   assert.equal(ex.errorSummary("[x] something\n/nope/out.mp4: No such file or directory\n\n"), "/nope/out.mp4: No such file or directory");
   assert.equal(ex.errorSummary(""), "ffmpeg failed");
 });
+
+test("errorSummary finds the real cause when ffmpeg ends with generic follow-up lines", () => {
+  const stderr = [
+    "[matroska @ 0x7c3306a000] Error writing EBML header: No space left on device",
+    "[out#0/matroska @ 0x7c33064780] Could not write header (incorrect codec parameters ?): No space left on device",
+    "[vf#0:0 @ 0x7c33058000] Task finished with error code: -28 (No space left on device)",
+    "[vf#0:0 @ 0x7c33058000] Terminating thread with return code -28 (No space left on device)",
+    "[out#0/matroska @ 0x7c33064780] Nothing was written into output file, because at least one of its streams received no packets.",
+    "Conversion failed!",
+    "",
+  ].join("\n");
+  assert.equal(ex.errorSummary(stderr), "Could not write header (incorrect codec parameters ?): No space left on device");
+});
+
+test("errorSummary strips ffmpeg's [component @ address] prefix", () => {
+  assert.equal(ex.errorSummary("[out#0/mp4 @ 0x1234abcd] Error opening output /x/y.mp4: Permission denied\n"),
+    "Error opening output /x/y.mp4: Permission denied");
+});
