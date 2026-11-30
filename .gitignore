@@ -1,0 +1,5 @@
+.superpowers/
+tests/fixtures/
+node_modules/
+*.iinaplgz
+.DS_Store
