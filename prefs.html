@@ -1,1 +1,22 @@
-<!doctype html><html><body><p>Trim preferences (coming soon)</p></body></html>
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font: 13px -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; }
+    .pref-section { line-height: 22px; }
+    .help { margin: 0 0 8px 20px; font-size: 11px; opacity: 0.65; line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <div class="pref-section">
+    When saving a trimmed clip
+    <div style="margin-top: 6px">
+      <label><input type="radio" name="saveMode" value="precise" data-pref-key> Precise</label>
+      <p class="help">Cuts exactly where the handles are (re-encodes the video).</p>
+      <label><input type="radio" name="saveMode" value="fast" data-pref-key> Fast</label>
+      <p class="help">Instant and lossless. The start snaps to the nearest keyframe, so it can begin a little earlier.</p>
+    </div>
+  </div>
+</body>
+</html>

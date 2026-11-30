@@ -10,6 +10,8 @@ const { MIN_LENGTH, clampRange } = require("./lib/timeline.js");
 const media = require("./lib/media.js");
 const thumbs = require("./lib/thumbs.js");
 const { findBinary } = require("./lib/bin.js");
+const { chooseExtension, buildExportArgs, parseProgress } = require("./lib/export.js");
+const { uniqueOutputPath } = require("./lib/naming.js");
 
 const state = {
   overlayLoaded: false,
@@ -20,6 +22,7 @@ const state = {
   start: 0,
   end: 0,
   playingRange: false,
+  exporting: false,
   thumbCache: { key: null, items: null },
 };
 
@@ -219,5 +222,43 @@ event.on("mpv.pause.changed", () => {
 });
 
 // --- saving --------------------------------------------------------------------------------
-// (added in Task 7)
-async function save() {}
+
+async function outputFolder(path) {
+  const dir = dirname(path);
+  const writable = await run("/bin/test", ["-w", dir]);
+  return writable.status === 0 ? undefined : utils.resolvePath("~/Movies");
+}
+
+const lastLine = (text) => (text || "").split("\n").map((l) => l.trim()).filter(Boolean).pop() || "ffmpeg failed";
+
+async function save({ start, end }) {
+  if (state.exporting || !state.info) return;
+  const { ffmpeg } = binaries();
+  const { path, info } = state;
+  const mode = preferences.get("saveMode") === "fast" ? "fast" : "precise";
+  const range = clampRange({ start, end }, info.duration, "both");
+  const output = uniqueOutputPath(path, chooseExtension(path, mode), (p) => file.exists(p), await outputFolder(path));
+  const length = range.end - range.start;
+
+  state.exporting = true;
+  let stderr = "";
+  const result = await run(ffmpeg, buildExportArgs({ input: path, output, start: range.start, end: range.end, info, mode }),
+    (chunk) => {
+      const fraction = parseProgress(chunk, length);
+      if (fraction !== null && state.open) post("export-progress", { fraction });
+    },
+    (chunk) => { stderr = (stderr + chunk).slice(-4000); });
+  state.exporting = false;
+
+  if (result.status === 0) {
+    if (state.open) post("export-done", { ok: true });
+    closeTrim();
+    core.osd(`Saved to ${basename(output)}`);
+    return;
+  }
+  // ffmpeg runs with -n and the name was free, so anything there is our partial output.
+  if (file.exists(output)) await run("/bin/rm", ["-f", output]);
+  const message = lastLine(stderr || result.stderr);
+  if (state.open) post("export-done", { ok: false, message: enc(message) });
+  else core.osd(`Trim failed: ${message}`);
+}
