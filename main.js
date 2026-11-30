@@ -10,7 +10,7 @@ const { MIN_LENGTH, clampRange } = require("./lib/timeline.js");
 const media = require("./lib/media.js");
 const thumbs = require("./lib/thumbs.js");
 const { findBinary } = require("./lib/bin.js");
-const { chooseExtension, buildExportArgs, parseProgress } = require("./lib/export.js");
+const { chooseExtension, buildExportArgs, parseProgress, errorSummary } = require("./lib/export.js");
 const { uniqueOutputPath } = require("./lib/naming.js");
 
 const state = {
@@ -33,8 +33,12 @@ const post = (name, data) => overlay.postMessage(name, data);
 const basename = (p) => p.slice(p.lastIndexOf("/") + 1);
 const dirname = (p) => p.slice(0, p.lastIndexOf("/"));
 
+// IINA's API methods are native: always call them on their object, never pass
+// them around unbound ("self type check failed for Objective-C instance method").
+const inPath = (p) => utils.fileInPath(p);
+
 function binaries() {
-  return { ffmpeg: findBinary("ffmpeg", utils.fileInPath), ffprobe: findBinary("ffprobe", utils.fileInPath) };
+  return { ffmpeg: findBinary("ffmpeg", inPath), ffprobe: findBinary("ffprobe", inPath) };
 }
 
 async function run(bin, args, onStdout, onStderr) {
@@ -70,7 +74,6 @@ event.on("iina.plugin-overlay-loaded", () => {
   overlay.setClickable(false);
   overlay.hide();
 });
-
 if (core.window.loaded) loadOverlay();
 event.on("iina.window-loaded", loadOverlay);
 
@@ -130,8 +133,14 @@ function onReady({ stripWidth }) {
   sendThumbnails(stripWidth);
 }
 
-menu.addItem(menu.item("Trim…", () => (state.open ? closeTrim() : openTrim()), { keyBinding: "Meta+t" }));
-
+menu.addItem(menu.item("Trim…", () => {
+  if (state.open) return closeTrim();
+  openTrim().catch((e) => {
+    state.opening = false;
+    console.error(`Trim: ${e}`);
+    core.osd("Trim couldn't open this video");
+  });
+}, { keyBinding: "Meta+t" }));
 input.onKeyDown("ESC", () => {
   if (!state.open) return false;
   closeTrim();
@@ -198,7 +207,6 @@ function playRange() {
   state.playingRange = true;
   core.resume();
 }
-
 let lastPositionPost = 0;
 event.on("mpv.time-pos.changed", () => {
   if (!state.open) return;
@@ -220,7 +228,6 @@ event.on("mpv.pause.changed", () => {
   if (core.status.paused) state.playingRange = false;
   post("position", { t: currentTime(), paused: core.status.paused });
 });
-
 // --- saving --------------------------------------------------------------------------------
 
 async function outputFolder(path) {
@@ -228,8 +235,6 @@ async function outputFolder(path) {
   const writable = await run("/bin/test", ["-w", dir]);
   return writable.status === 0 ? undefined : utils.resolvePath("~/Movies");
 }
-
-const lastLine = (text) => (text || "").split("\n").map((l) => l.trim()).filter(Boolean).pop() || "ffmpeg failed";
 
 async function save({ start, end }) {
   if (state.exporting || !state.info) return;
@@ -258,7 +263,7 @@ async function save({ start, end }) {
   }
   // ffmpeg runs with -n and the name was free, so anything there is our partial output.
   if (file.exists(output)) await run("/bin/rm", ["-f", output]);
-  const message = lastLine(stderr || result.stderr);
+  const message = errorSummary(stderr || result.stderr);
   if (state.open) post("export-done", { ok: false, message: enc(message) });
   else core.osd(`Trim failed: ${message}`);
 }

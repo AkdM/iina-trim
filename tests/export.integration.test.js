@@ -62,3 +62,15 @@ test("fast trim of multi.mkv copies every stream", { skip }, () => {
   assert.equal(kept(after).length, kept(before).length);
   assert.ok(!after.streams.some((s) => s.codec_name === "hevc"));
 });
+
+test("a failed export reports the real error, not a warning", { skip }, () => {
+  const input = path.join(FIX, "h264.mp4");
+  const info = media.parseProbe(execFileSync(FFPROBE, media.probeArgs(input), { encoding: "utf8" }));
+  let stderr = "";
+  try {
+    execFileSync(FFMPEG, ex.buildExportArgs({ input, output: "/nonexistent-dir/out.mp4", start: 1, end: 2, info, mode: "precise" }), { stdio: "pipe" });
+  } catch (e) {
+    stderr = e.stderr.toString();
+  }
+  assert.match(ex.errorSummary(stderr), /No such file or directory/);
+});

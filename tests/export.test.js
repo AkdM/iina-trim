@@ -108,3 +108,8 @@ test("parseProgress clamps and ignores chunks without time", () => {
   assert.equal(ex.parseProgress("out_time_us=N/A\nprogress=continue\n", 10), null);
   assert.equal(ex.parseProgress("frame=10\n", 10), null);
 });
+
+test("errorSummary returns the last meaningful stderr line", () => {
+  assert.equal(ex.errorSummary("[x] something\n/nope/out.mp4: No such file or directory\n\n"), "/nope/out.mp4: No such file or directory");
+  assert.equal(ex.errorSummary(""), "ffmpeg failed");
+});
