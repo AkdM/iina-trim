@@ -105,7 +105,9 @@ The user picked **A**.
   `-map 0 -map_metadata 0 -map_chapters -1`. Streams ffmpeg can't remux, such
   as some iPhone `.mov` timed-metadata tracks, may be dropped, but they must
   never make the export fail. The builder verifies this with a real iPhone
-  clip.
+  clip. *Known loss (builder's call):* in precise mode, for MKV/WebM-style
+  files, a subtitle line that is already on screen at the start handle is
+  dropped. The alternative was audio out of sync by up to a few seconds.
 - **Save mode:** frame-accurate by default, matching iOS. Only the video stream
   is re-encoded, with the hardware encoder (`h264_videotoolbox`, or
   `hevc_videotoolbox` when the source is HEVC), at a high quality setting.
