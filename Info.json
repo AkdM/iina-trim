@@ -1,0 +1,11 @@
+{
+  "name": "Trim",
+  "identifier": "io.github.iina-trim",
+  "version": "0.1.0",
+  "description": "Trim videos with an iOS-style filmstrip and draggable handles",
+  "author": { "name": "iina-trim" },
+  "entry": "main.js",
+  "permissions": ["video-overlay", "file-system", "show-osd", "show-alert"],
+  "preferencesPage": "prefs.html",
+  "preferenceDefaults": { "saveMode": "precise" }
+}
