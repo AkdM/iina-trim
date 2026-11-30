@@ -2,7 +2,7 @@
 // Owns the player and ffmpeg; the trim bar (ui/trim.html) is a clickable
 // overlay that talks to this file only through messages.
 //
-// Overlay lifecycle (IINA 1.4.1, see docs/superpowers/specs/2026-11-30-spike-notes.md):
+// Overlay lifecycle (IINA 1.4.1, from its JavascriptAPIOverlay.swift):
 // load the page once per window, register listeners once IINA reports it loaded,
 // then only show/hide. show() and onMessage() are ignored before that.
 const { core, mpv, overlay, utils, menu, input, event, file, preferences, console } = iina;
