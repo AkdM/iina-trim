@@ -70,6 +70,23 @@
     onMessage(name, cb) { listeners[name] = cb; },
   };
   window.__mockPlayer = player;
+  // Mirrors IINA's overlay hit test: % of each control's area (plus `pad` px
+  // around it) where IINA would deliver the click to the overlay.
+  window.__hitAudit = (pad = 0) => {
+    const res = {};
+    for (const id of ["hStart", "hEnd", "track", "play", "cancel", "save"]) {
+      const b = document.getElementById(id).getBoundingClientRect();
+      let total = 0, ok = 0;
+      for (let x = b.left - pad + 0.5; x < b.right + pad; x += 1)
+        for (let y = b.top + 0.5; y < b.bottom; y += 2) {
+          total++;
+          const el = document.elementFromPoint(x, y);
+          if (el && el.dataset.hasOwnProperty("clickable")) ok++;
+        }
+      res[id] = Math.round((100 * ok) / total) + "%";
+    }
+    return res;
+  };
   window.addEventListener("load", () => {
     // Stand-in for the video behind the overlay.
     document.documentElement.style.background = "linear-gradient(135deg, #2b4a6f, #6f3b5a 60%, #1d1d1f)";

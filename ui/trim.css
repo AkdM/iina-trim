@@ -182,3 +182,22 @@ button:disabled { cursor: default; opacity: 0.6; }
   .icon { width: 30px; }
   #save { padding: 0 10px; }
 }
+
+/* IINA routes a click to the overlay only when the element directly under the
+   cursor has data-clickable (no ancestor check, see PluginOverlayView.swift).
+   Decorative children must therefore let the pointer through to their
+   clickable parent. */
+#thumbs, #thumbs *, .handle i, button *, #label, #error, #playhead, .dim {
+  pointer-events: none;
+}
+
+/* Handles: 12px of yellow, but a much wider grab zone that extends outward
+   (away from the selection) so the two never fight when the range is tiny. */
+.handle::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+}
+#hStart::before { left: -8px; right: -4px; }
+#hEnd::before { left: -4px; right: -8px; }
